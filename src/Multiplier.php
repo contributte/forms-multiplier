@@ -4,7 +4,6 @@ namespace Contributte\FormMultiplier;
 
 use Contributte\FormMultiplier\Buttons\CreateButton;
 use Contributte\FormMultiplier\Buttons\RemoveButton;
-use Iterator;
 use Nette\ComponentModel\IComponent;
 use Nette\Forms\Container;
 use Nette\Forms\Control;
@@ -187,7 +186,7 @@ class Multiplier extends Container
 	}
 
 	/**
-	 * @param mixed[]|object $defaults
+	 * @param iterable<mixed>|\stdClass $defaults
 	 */
 	public function addCopy(?int $number = null, array|object $defaults = []): Container
 	{
@@ -273,12 +272,20 @@ class Multiplier extends Container
 	}
 
 	/**
-	 * @param  string|object|bool|null  $returnType  'array' for array
-	 * @param  Control[]|null  $controls
-	 * @return object|mixed[]
+	 * @param  'array'|class-string<object>|object|null  $returnType  'array' for array
+	 * @param  list<Container|Control>|null  $controls
+	 * @return ($returnType is 'array' ? array<int|string, mixed> : ($returnType is class-string<object>|object ? object : ArrayHash<mixed>))
 	 */
 	public function getValues(string|object|bool|null $returnType = null, ?array $controls = null): object|array
 	{
+		if (is_bool($returnType)) {
+			if ($returnType) {
+				trigger_error(static::class . '::' . __FUNCTION__ . "(true) is deprecated, use getValues('array').", E_USER_DEPRECATED);
+			}
+
+			$returnType = $returnType ? self::Array : null;
+		}
+
 		if (!$this->resetKeys) {
 			return parent::getValues($returnType, $controls);
 		}
@@ -287,18 +294,13 @@ class Multiplier extends Container
 		$values = parent::getValues(self::Array, $controls);
 		$values = array_values($values);
 
-		if ($returnType === true) {
-			trigger_error(static::class . '::' . __FUNCTION__ . "(true) is deprecated, use getValues('array').", E_USER_DEPRECATED);
-			$returnType = self::Array;
-		}
-
 		return $returnType === self::Array ? $values : ArrayHash::from($values);
 	}
 
 	/**
-	 * @return Iterator|Control[]
+	 * @return iterable<string, Control>
 	 */
-	public function getControls(): Iterator
+	public function getControls(): iterable
 	{
 		$this->createCopies();
 
