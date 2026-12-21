@@ -4,6 +4,7 @@ namespace Contributte\FormMultiplier;
 
 use Contributte\FormMultiplier\Buttons\CreateButton;
 use Contributte\FormMultiplier\Buttons\RemoveButton;
+use Iterator;
 use Nette\ComponentModel\IComponent;
 use Nette\Forms\Container;
 use Nette\Forms\Control;
@@ -298,13 +299,17 @@ class Multiplier extends Container
 	}
 
 	/**
-	 * @return iterable<string, Control>
+	 * @return Iterator<string, Control>
 	 */
-	public function getControls(): iterable
+	public function getControls(): Iterator
 	{
 		$this->createCopies();
 
-		return parent::getControls();
+		$controls = parent::getControls();
+
+		return (static function () use ($controls): Iterator {
+			yield from $controls;
+		})();
 	}
 
 	/**
